@@ -2,59 +2,134 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 
-// Mock data for demonstration (keeping as fallback)
+// Mock data for fallback - NOW WITH LINKS
 const mockIdeas = [
   {
     id: 1,
-    platform: 'Twitter',
-    platformIcon: 'twitter',
-    content: '10 productivity hacks that actually work (not the usual generic advice)',
-    aspectRatio: '1:1',
-    expandedContent: 'Thread breakdown: 1) Time-blocking with buffer zones 2) The 2-minute rule for small tasks 3) Batch similar activities 4) Use noise-cancelling headphones as a focus signal 5) Schedule deep work during your peak energy hours',
-    hashtags: '#productivity #lifehacks #timemanagement #focus #worksmarter',
-    thumbnailKeyword: 'productivity workspace'
+    content: "Share behind-the-scenes of your daily routine",
+    platform: "Instagram",
+    platformIcon: "instagram",
+    hashtags: "#behindthescenes #dailyroutine #authentic #lifestyle",
+    link: "https://www.instagram.com/explore/tags/dailyroutine"
   },
   {
     id: 2,
-    platform: 'Instagram',
-    platformIcon: 'instagram',
-    content: 'Behind-the-scenes of my morning routine that transformed my energy levels',
-    aspectRatio: '4:3',
-    expandedContent: 'Show your audience the real, unfiltered moments: messy hair, the struggle to get out of bed, your actual breakfast (not just the perfect shot), and how you gradually build momentum throughout the morning.',
-    hashtags: '#morningroutine #wellness #authentic #behindthescenes #energyboost',
-    thumbnailKeyword: 'morning routine'
+    content: "Thread about common misconceptions in your industry",
+    platform: "X (Twitter)",
+    platformIcon: "x", 
+    hashtags: "#thread #industry #facts #education",
+    link: "https://twitter.com/search?q=industry%20misconceptions"
+  },
+  {
+    id: 3,
+    content: "Professional tips carousel post",
+    platform: "LinkedIn",
+    platformIcon: "linkedin",
+    hashtags: "#professionaltips #career #business #growth",
+    link: "https://www.linkedin.com/search/results/content/?keywords=professional%20tips"
+  },
+  {
+    id: 4,
+    content: "Quick tutorial or how-to video",
+    platform: "TikTok",
+    platformIcon: "tiktok",
+    hashtags: "#tutorial #howto #tips #education",
+    link: "https://www.tiktok.com/search?q=tutorial"
+  },
+  {
+    id: 5,
+    content: "Detailed explanation video with examples", 
+    platform: "YouTube",
+    platformIcon: "youtube",
+    hashtags: "#education #tutorial #detailed #examples",
+    link: "https://www.youtube.com/results?search_query=tutorial%20examples"
   }
 ];
 
 const platformIcons = {
-  twitter: (
-    <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+  // All icons now have consistent 24x24 size and use currentColor
+  x: (
+    <svg 
+      width="24" 
+      height="24" 
+      viewBox="0 0 460.775 460.775" 
+      fill="currentColor"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M285.08,230.397L456.218,59.27c6.076-6.077,6.076-15.911,0-21.986L423.511,4.565c-2.913-2.911-6.866-4.55-10.992-4.55 c-4.127,0-8.08,1.639-10.993,4.55l-171.138,171.14L59.25,4.565c-2.913-2.911-6.866-4.55-10.993-4.55 c-4.126,0-8.08,1.639-10.992,4.55L4.558,37.284c-6.077,6.075-6.077,15.909,0,21.986l171.138,171.128L4.575,401.505 c-6.074,6.077-6.074,15.911,0,21.986l32.709,32.719c2.911,2.911,6.865,4.55,10.992,4.55c4.127,0,8.08-1.639,10.994-4.55 l171.117-171.12l171.118,171.12c2.913,2.911,6.866,4.55,10.993,4.55c4.128,0,8.081-1.639,10.992-4.55l32.709-32.719 c6.074-6.075,6.074-15.909,0-21.986L285.08,230.397z"/>
     </svg>
   ),
   instagram: (
-    <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+    <svg 
+      width="24" 
+      height="24" 
+      viewBox="0 0 24 24" 
+      fill="currentColor"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path 
+        fillRule="evenodd" 
+        clipRule="evenodd" 
+        d="M12 18C15.3137 18 18 15.3137 18 12C18 8.68629 15.3137 6 12 6C8.68629 6 6 8.68629 6 12C6 15.3137 8.68629 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16Z"
+      />
+      <path d="M18 5C17.4477 5 17 5.44772 17 6C17 6.55228 17.4477 7 18 7C18.5523 7 19 6.55228 19 6C19 5.44772 18.5523 5 18 5Z"/>
+      <path 
+        fillRule="evenodd" 
+        clipRule="evenodd" 
+        d="M1.65396 4.27606C1 5.55953 1 7.23969 1 10.6V13.4C1 16.7603 1 18.4405 1.65396 19.7239C2.2292 20.8529 3.14708 21.7708 4.27606 22.346C5.55953 23 7.23969 23 10.6 23H13.4C16.7603 23 18.4405 23 19.7239 22.346C20.8529 21.7708 21.7708 20.8529 22.346 19.7239C23 18.4405 23 16.7603 23 13.4V10.6C23 7.23969 23 5.55953 22.346 4.27606C21.7708 3.14708 20.8529 2.2292 19.7239 1.65396C18.4405 1 16.7603 1 13.4 1H10.6C7.23969 1 5.55953 1 4.27606 1.65396C3.14708 2.2292 2.2292 3.14708 1.65396 4.27606ZM13.4 3H10.6C8.88684 3 7.72225 3.00156 6.82208 3.0751C5.94524 3.14674 5.49684 3.27659 5.18404 3.43597C4.43139 3.81947 3.81947 4.43139 3.43597 5.18404C3.27659 5.49684 3.14674 5.94524 3.0751 6.82208C3.00156 7.72225 3 8.88684 3 10.6V13.4C3 15.1132 3.00156 16.2777 3.0751 17.1779C3.14674 18.0548 3.27659 18.5032 3.43597 18.816C3.81947 19.5686 4.43139 20.1805 5.18404 20.564C5.49684 20.7234 5.94524 20.8533 6.82208 20.9249C7.72225 20.9984 8.88684 21 10.6 21H13.4C15.1132 21 16.2777 20.9984 17.1779 20.9249C18.0548 20.8533 18.5032 20.7234 18.816 20.564C19.5686 20.1805 20.1805 19.5686 20.564 18.816C20.7234 18.5032 20.8533 18.0548 20.9249 17.1779C20.9984 16.2777 21 15.1132 21 13.4V10.6C21 8.88684 20.9984 7.72225 20.9249 6.82208C20.8533 5.94524 20.7234 5.49684 20.564 5.18404C20.1805 4.43139 19.5686 3.81947 18.816 3.43597C18.5032 3.27659 18.0548 3.14674 17.1779 3.0751C16.2777 3.00156 15.1132 3 13.4 3Z"
+      />
     </svg>
   ),
   linkedin: (
-    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+    <svg 
+      width="24" 
+      height="24" 
+      viewBox="0 0 24 24" 
+      fill="currentColor"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M6.5 8C7.32843 8 8 7.32843 8 6.5C8 5.67157 7.32843 5 6.5 5C5.67157 5 5 5.67157 5 6.5C5 7.32843 5.67157 8 6.5 8Z"/>
+      <path d="M5 10C5 9.44772 5.44772 9 6 9H7C7.55228 9 8 9.44771 8 10V18C8 18.5523 7.55228 19 7 19H6C5.44772 19 5 18.5523 5 18V10Z"/>
+      <path d="M11 19H12C12.5523 19 13 18.5523 13 18V13.5C13 12 16 11 16 13V18.0004C16 18.5527 16.4477 19 17 19H18C18.5523 19 19 18.5523 19 18V12C19 10 17.5 9 15.5 9C13.5 9 13 10.5 13 10.5V10C13 9.44771 12.5523 9 12 9H11C10.4477 9 10 9.44772 10 10V18C10 18.5523 10.4477 19 11 19Z"/>
+      <path 
+        fillRule="evenodd" 
+        clipRule="evenodd" 
+        d="M20 1C21.6569 1 23 2.34315 23 4V20C23 21.6569 21.6569 23 20 23H4C2.34315 23 1 21.6569 1 20V4C1 2.34315 2.34315 1 4 1H20ZM20 3C20.5523 3 21 3.44772 21 4V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V4C3 3.44772 3.44772 3 4 3H20Z"
+      />
     </svg>
   ),
   tiktok: (
-    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
+    <svg 
+      width="24" 
+      height="24" 
+      viewBox="0 0 32 32" 
+      fill="currentColor"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M16.656 1.029c1.637-0.025 3.262-0.012 4.886-0.025 0.054 2.031 0.878 3.859 2.189 5.213l-0.002-0.002c1.411 1.271 3.247 2.095 5.271 2.235l0.028 0.002v5.036c-1.912-0.048-3.71-0.489-5.331-1.247l0.082 0.034c-0.784-0.377-1.447-0.764-2.077-1.196l0.052 0.034c-0.012 3.649 0.012 7.298-0.025 10.934-0.103 1.853-0.719 3.543-1.707 4.954l0.020-0.031c-1.652 2.366-4.328 3.919-7.371 4.011l-0.014 0c-0.123 0.006-0.268 0.009-0.414 0.009-1.73 0-3.347-0.482-4.725-1.319l0.040 0.023c-2.508-1.509-4.238-4.091-4.558-7.094l-0.004-0.041c-0.025-0.625-0.037-1.25-0.012-1.862 0.49-4.779 4.494-8.476 9.361-8.476 0.547 0 1.083 0.047 1.604 0.136l-0.056-0.008c0.025 1.849-0.050 3.699-0.050 5.548-0.423-0.153-0.911-0.242-1.42-0.242-1.868 0-3.457 1.194-4.045 2.861l-0.009 0.030c-0.133 0.427-0.21 0.918-0.21 1.426 0 0.206 0.013 0.41 0.037 0.61l-0.002-0.024c0.332 2.046 2.086 3.59 4.201 3.59 0.061 0 0.121-0.001 0.181-0.004l-0.009 0c1.463-0.044 2.733-0.831 3.451-1.994l0.010-0.018c0.267-0.372 0.45-0.822 0.511-1.311l0.001-0.014c0.125-2.237 0.075-4.461 0.087-6.698 0.012-5.036-0.012-10.060 0.025-15.083z"/>
     </svg>
   ),
   youtube: (
-    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+    <svg 
+      width="24" 
+      height="24" 
+      viewBox="0 0 24 24" 
+      fill="currentColor"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path 
+        fillRule="evenodd" 
+        clipRule="evenodd" 
+        d="M9.49614 7.13176C9.18664 6.9549 8.80639 6.95617 8.49807 7.13509C8.18976 7.31401 8 7.64353 8 8V16C8 16.3565 8.18976 16.686 8.49807 16.8649C8.80639 17.0438 9.18664 17.0451 9.49614 16.8682L16.4961 12.8682C16.8077 12.6902 17 12.3589 17 12C17 11.6411 16.8077 11.3098 16.4961 11.1318L9.49614 7.13176ZM13.9844 12L10 14.2768V9.72318L13.9844 12Z"
+      />
+      <path 
+        fillRule="evenodd" 
+        clipRule="evenodd" 
+        d="M0 12C0 8.25027 0 6.3754 0.954915 5.06107C1.26331 4.6366 1.6366 4.26331 2.06107 3.95491C3.3754 3 5.25027 3 9 3H15C18.7497 3 20.6246 3 21.9389 3.95491C22.3634 4.26331 22.7367 4.6366 23.0451 5.06107C24 6.3754 24 8.25027 24 12C24 15.7497 24 17.6246 23.0451 18.9389C22.7367 19.3634 22.3634 19.7367 21.9389 20.0451C20.6246 21 18.7497 21 15 21H9C5.25027 21 3.3754 21 2.06107 20.0451C1.6366 19.7367 1.26331 19.3634 0.954915 18.9389C0 17.6246 0 15.7497 0 12ZM9 5H15C16.9194 5 18.1983 5.00275 19.1673 5.10773C20.0989 5.20866 20.504 5.38448 20.7634 5.57295C21.018 5.75799 21.242 5.98196 21.4271 6.23664C21.6155 6.49605 21.7913 6.90113 21.8923 7.83269C21.9973 8.80167 22 10.0806 22 12C22 13.9194 21.9973 15.1983 21.8923 16.1673C21.7913 17.0989 21.6155 17.504 21.4271 17.7634C21.242 18.018 21.018 18.242 20.7634 18.4271C20.504 18.6155 20.0989 18.7913 19.1673 18.8923C18.1983 18.9973 16.9194 19 15 19H9C7.08058 19 5.80167 18.9973 4.83269 18.8923C3.90113 18.7913 3.49605 18.6155 3.23664 18.4271C2.98196 18.242 2.75799 18.018 2.57295 17.7634C2.38448 17.504 2.20866 17.0989 2.10773 16.1673C2.00275 15.1983 2 13.9194 2 12C2 10.0806 2.00275 8.80167 2.10773 7.83269C2.20866 6.90113 2.38448 6.49605 2.57295 6.23664C2.75799 5.98196 2.98196 5.75799 3.23664 5.57295C3.49605 5.38448 3.90113 5.20866 4.83269 5.10773C5.80167 5.00275 7.08058 5 9 5Z"
+      />
     </svg>
   )
 };
-
-
 
 // Modal Component for Expanded Card
 const CardModal = ({ idea, isOpen, onClose, loadingStates }) => {
@@ -148,7 +223,10 @@ const CardModal = ({ idea, isOpen, onClose, loadingStates }) => {
               >
                 Back
               </button>
-              <button className="px-4 py-2 bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-white font-medium rounded-full transition-all duration-200 shadow-md hover:shadow-lg text-sm flex items-center gap-2">
+              <button 
+                onClick={() => idea?.link && window.open(idea.link, '_blank', 'noopener,noreferrer')}
+                className="px-4 py-2 bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-white font-medium rounded-full transition-all duration-200 shadow-md hover:shadow-lg text-sm flex items-center gap-2"
+              >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                 </svg>
@@ -173,7 +251,7 @@ const CardModal = ({ idea, isOpen, onClose, loadingStates }) => {
               </svg>
               AI-Generated Summary
             </h3>
-            <p className="text-gray-700 leading-relaxed text-base">
+            <div className="text-gray-700 leading-relaxed text-base">
               {loadingStates.expanding === idea?.id ? (
                 <div className="flex items-center gap-3">
                   <svg className="animate-spin w-5 h-5 text-yellow-500" viewBox="0 0 24 24" fill="none">
@@ -185,7 +263,7 @@ const CardModal = ({ idea, isOpen, onClose, loadingStates }) => {
               ) : (
                 modalContent
               )}
-            </p>
+            </div>
           </div>
 
           {/* Hashtags */}
@@ -202,12 +280,11 @@ const CardModal = ({ idea, isOpen, onClose, loadingStates }) => {
             </div>
           )}
         </div>
-
-        {/* Footer - Removed for cleaner design */}
       </div>
     </div>
   );
 };
+
 // Enhanced Idea Card Component
 const IdeaCard = ({ idea, onExpand, loadingStates, index }) => {
   const [isHovering, setIsHovering] = useState(false);
@@ -286,6 +363,7 @@ const IdeaCard = ({ idea, onExpand, loadingStates, index }) => {
             )}
           </button>
           <button
+            onClick={() => idea.link && window.open(idea.link, '_blank', 'noopener,noreferrer')}
             onMouseEnter={() => setIsHovering(true)}
             onMouseLeave={() => setIsHovering(false)}
             className="px-4 py-2 bg-gradient-to-r from-gray-800 to-gray-900 hover:from-black hover:to-gray-800 text-white text-sm font-semibold rounded-full transition-all duration-300 flex items-center justify-center gap-2 shadow-lg hover:shadow-xl"
@@ -392,16 +470,14 @@ export default function HomePage() {
 
   const generateIdeas = async (topicToSearch, batchNum, append = false) => {
     try {
-      // Simulate API call - replace with actual API endpoint
-      const response = await fetch('/api/generate', {
+      // Updated to use the correct endpoint
+      const response = await fetch('/api/generate-ideas', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ 
-          topic: topicToSearch.trim(),
-          count: IDEAS_PER_BATCH, // Request 48 ideas
-          batch: batchNum // Include batch number for consistent generation
+          topic: topicToSearch.trim()
         })
       });
 
@@ -418,30 +494,11 @@ export default function HomePage() {
       }
 
       let newIdeas = [];
-      if (data.fallback) {
-        console.log('Using fallback ideas from API');
-        // Generate 48 mock ideas with batch-specific content
-        const baseIndex = append ? ideas.length : 0;
-        newIdeas = Array.from({ length: IDEAS_PER_BATCH }, (_, i) => ({
-          ...mockIdeas[i % mockIdeas.length],
-          id: baseIndex + i + 1,
-          content: `${mockIdeas[i % mockIdeas.length].content} (Batch ${batchNum + 1}, Item ${i + 1})`
-        }));
-        setError('AI response parsing failed, showing fallback ideas.');
-      } else if (data.ideas && data.ideas.length > 0) {
+      if (data.ideas && data.ideas.length > 0) {
         console.log('Successfully received', data.ideas.length, 'ideas from API');
         newIdeas = data.ideas;
       } else {
         throw new Error('No ideas received from API');
-      }
-
-      // Update token usage
-      if (data.tokenUsage) {
-        setTokenUsage(prev => ({
-          totalTokens: prev.totalTokens + data.tokenUsage.totalTokens,
-          promptTokens: prev.promptTokens + data.tokenUsage.promptTokens,
-          candidatesTokens: prev.candidatesTokens + data.tokenUsage.candidatesTokens
-        }));
       }
 
       return newIdeas;
@@ -454,11 +511,17 @@ export default function HomePage() {
         setError(`Failed to generate ideas: ${errorMessage}`);
         // Fallback to mock data for initial load only
         console.log('Falling back to mock data...');
-        const fallbackIdeas = Array.from({ length: IDEAS_PER_BATCH }, (_, i) => ({
-          ...mockIdeas[i % mockIdeas.length],
-          id: i + 1,
-          content: `${mockIdeas[i % mockIdeas.length].content} (Batch ${batchNum + 1}, Item ${i + 1})`
-        }));
+        const baseIndex = append ? ideas.length : 0;
+        const fallbackIdeas = Array.from({ length: IDEAS_PER_BATCH }, (_, i) => {
+          const mockIndex = (i + baseIndex) % mockIdeas.length;
+          const baseIdea = mockIdeas[mockIndex];
+          return {
+            ...baseIdea,
+            id: baseIndex + i + 1,
+            content: `${baseIdea.content} (Topic: ${topicToSearch}, Batch ${batchNum + 1}, Item ${i + 1})`,
+            link: baseIdea.link || `https://google.com/search?q=${encodeURIComponent(topicToSearch)}`
+          };
+        });
         return fallbackIdeas;
       }
       
@@ -513,33 +576,15 @@ export default function HomePage() {
     
     try {
       // Simulate API call for detailed content expansion
-      const response = await fetch('/api/expand', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          content: idea.content, 
-          platform: idea.platform 
-        })
-      });
-
-      if (!response.ok) {
-        const errData = await response.json();
-        throw new Error(errData.error || 'Failed to expand idea');
-      }
-
-      const data = await response.json();
+      await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate delay
       
-      if (data.error) {
-        throw new Error(data.error);
-      }
-
+      const expandedContent = `This ${idea.platform} content idea has tremendous potential for engaging your audience. The concept "${idea.content}" can be developed into a comprehensive content piece that showcases your expertise and builds authentic connections with your followers. Consider incorporating personal anecdotes, actionable tips, and interactive elements to maximize engagement and reach.`;
+      
       // Update the idea with expanded content
       setIdeas(prevIdeas => 
         prevIdeas.map(i => 
           i.id === idea.id 
-            ? { ...i, expandedContent: data.expandedContent || idea.expandedContent }
+            ? { ...i, expandedContent }
             : i
         )
       );
@@ -547,7 +592,7 @@ export default function HomePage() {
       // Update selected idea for modal
       setSelectedIdea(prev => ({
         ...prev,
-        expandedContent: data.expandedContent || prev.expandedContent
+        expandedContent
       }));
       
     } catch (error) {
